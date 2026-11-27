@@ -1,9 +1,6 @@
-# Cadence Sigrity Python 命令参考
+# Cadence Python 实践经验参考
 
-> [!IMPORTANT]
-> 本 README 只收录了作者在实际使用中整理的部分笔记，并非完整的命令参考。要查阅各模块的命令及详细参数，请直接查看下方列出的六份模块文档。
-
-本命令库基于 **Sigrity and Systems Analysis 2026.1 系列**，收录了从 Cadence Python 环境导出的六份模块文档。按模块查阅类、函数和参数：
+本 README 按使用场景整理 Cadence Python 实践经验，包括如何启动工具、传入任务、判断执行状态和处理结果文件。各节注明适用工具和验证范围；查阅类、函数及详细参数，请使用下列从 **Sigrity and Systems Analysis 2026.1 系列** Python 环境导出的官方模块文档。
 
 - [`sigrity`](SigritySuite.sigrity.html)：提供所有 Layout Workbench 工具的基础函数。
 - [`curvedb`](SigritySuite.curvedb.html)：BNP Viewer。
@@ -55,7 +52,7 @@ XtractIM、OptimizePI 和 Translators 系列（如 SPDLinks、Pads2Spd、Dsn2Spd
 
 以下三种写法均以 Windows 下的 `powersi.exe -py 脚本路径` 为例：外部程序启动 PowerSI，业务脚本由 PowerSI 执行，不要求隐藏窗口。这一启动方式已在用户的 PowerSI 环境验证；`-py` 是该示例的启动参数，不是 `sigrity` 模块命令。用于其他 Cadence 工具时，请核对其可执行文件和启动参数，而不是只替换程序名。使用前将示例路径替换成实际文件路径。
 
-## PowerShell：从终端启动
+### PowerShell：从终端启动
 
 ```powershell
 $powerSI = 'C:\Example\Cadence\tools\bin\powersi.exe'
@@ -63,7 +60,7 @@ $script  = 'D:\Example\jobs\simulation.py'
 & $powerSI -py $script
 ```
 
-## 外部 Python：启动后立即返回
+### 外部 Python：启动后立即返回
 
 适合外部程序需要继续响应操作的情况。PID 标识刚启动的进程，不表示业务脚本已经执行成功。此写法默认继承外部程序的工作目录。
 
@@ -82,7 +79,7 @@ process = subprocess.Popen([str(powersi), "-py", str(script)])
 print(f"已启动 PowerSI，进程 ID：{process.pid}")
 ```
 
-## 外部 Python：等待启动的进程退出
+### 外部 Python：等待启动的进程退出
 
 适合串行任务。`cwd` 将子进程的初始工作目录设为脚本所在目录；这与是否等待无关，`Popen` 也可传入相同的 `cwd`。`check=True` 在进程以非零状态码退出时报错。即使脚本已返回，只要该进程未退出，`run` 就会继续等待。
 
@@ -172,9 +169,11 @@ layout = Path(os.environ["POWERSI_LAYOUT"])
 
 上述双向流程据应用源码整理，未在目标 Cadence 环境做端到端验证。前文已验证的是 Windows 下 PowerSI 通过 `-py` 加载脚本，并非整套回传协议或其他工具的兼容性。
 
-### 逐条记录 Cadence 调用和 Touchstone 附带文件
+### 逐条记录 Cadence 调用
 
 由 Cadence 内部脚本在每条调用前报告文件、步骤和开始状态，调用返回后报告实际返回值，异常时回报异常类型和消息。接口返回 `None` 时按原值记录。计数以已经返回的调用为准。长调用的内部百分比需要该接口另行提供。退出调用可能直接结束进程，应在启动端等待并记录退出码。
+
+## Touchstone 导出：处理同名 `.ckt` 文件
 
 用户在 Layout Workbench 26.1 保存 Touchstone 时观察到同名 `.ckt`。其中的 SPICE 子电路通过 `TSTONEFILE` 引用导出的 `.sNp`。2026.1 的 [`curvedb.save_curve`](SigritySuite.curvedb.html#-save_curve) 参数表将 `MCPFileName` 定义为 MCP 文件路径，未列出关闭此输出的开关。其他提取模块的 SPEF-only 选项适用于各自的提取流程。
 
