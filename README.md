@@ -172,6 +172,14 @@ layout = Path(os.environ["POWERSI_LAYOUT"])
 
 上述双向流程据应用源码整理，未在目标 Cadence 环境做端到端验证。前文已验证的是 Windows 下 PowerSI 通过 `-py` 加载脚本，并非整套回传协议或其他工具的兼容性。
 
+### 逐条记录 Cadence 调用和 Touchstone 附带文件
+
+由 Cadence 内部脚本在每条调用前报告文件、步骤和开始状态，调用返回后报告实际返回值，异常时回报异常类型和消息。接口返回 `None` 时按原值记录。计数以已经返回的调用为准。长调用的内部百分比需要该接口另行提供。退出调用可能直接结束进程，应在启动端等待并记录退出码。
+
+用户在 Layout Workbench 26.1 保存 Touchstone 时观察到同名 `.ckt`。其中的 SPICE 子电路通过 `TSTONEFILE` 引用导出的 `.sNp`。2026.1 的 [`curvedb.save_curve`](SigritySuite.curvedb.html#-save_curve) 参数表将 `MCPFileName` 定义为 MCP 文件路径，未列出关闭此输出的开关。其他提取模块的 SPEF-only 选项适用于各自的提取流程。
+
+只需要 Touchstone 时，可在每个结果成功保存并关闭相关网络后，将该结果绝对路径的扩展名替换为 `.ckt` 并删除。逐项记录已删除、不存在或删除错误。该策略也会删除路径上已有的同名文件，清理范围须限定到本次结果清单。
+
 ## Sigrity 内部 Python：按脚本所在目录定位文件
 
 如果 `board.spd` 和 Python 脚本放在同一目录，在 Sigrity 内部执行脚本时，可用 `sigrity.get_script_path()` 定位工程文件，不必假定启动 Cadence 时的工作目录就是脚本目录。
