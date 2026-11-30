@@ -50,13 +50,13 @@ XtractIM、OptimizePI 和 Translators 系列（如 SPDLinks、Pads2Spd、Dsn2Spd
 
 ## 外部启动示例：以 PowerSI 为例
 
-以下三种写法均以 Windows 下的 `powersi.exe -py 脚本路径` 为例：外部程序启动 PowerSI，业务脚本由 PowerSI 执行，不要求隐藏窗口。这一启动方式已在用户的 PowerSI 环境验证；`-py` 是该示例的启动参数，不是 `sigrity` 模块命令。用于其他 Cadence 工具时，请核对其可执行文件和启动参数，而不是只替换程序名。使用前将示例路径替换成实际文件路径。
+以下三种写法均以 Windows 下的 `powersi.exe -py 脚本路径` 为例：外部程序启动 PowerSI，业务脚本由 PowerSI 执行，不要求隐藏窗口。这一启动方式已在用户的 PowerSI 环境验证；`-py` 是该示例的启动参数，不是 `sigrity` 模块命令。用于其他 Cadence 工具时，请核对其可执行文件和启动参数，而不是只替换程序名。先将环境变量 `POWERSI_EXE` 设为程序路径，并在 `simulation.py` 所在目录运行示例。
 
 ### PowerShell：从终端启动
 
 ```powershell
-$powerSI = 'C:\Example\Cadence\tools\bin\powersi.exe'
-$script  = 'D:\Example\jobs\simulation.py'
+$powerSI = (Resolve-Path $env:POWERSI_EXE).Path
+$script = (Resolve-Path ./simulation.py).Path
 & $powerSI -py $script
 ```
 
@@ -65,15 +65,18 @@ $script  = 'D:\Example\jobs\simulation.py'
 适合外部程序需要继续响应操作的情况。PID 标识刚启动的进程，不表示业务脚本已经执行成功。此写法默认继承外部程序的工作目录。
 
 ```python
+import os
 import subprocess
 from pathlib import Path
 
-powersi = Path(r"C:\Example\Cadence\tools\bin\powersi.exe")
-script = Path(r"D:\Example\jobs\simulation.py")
-
-for path in (powersi, script):
+def require_file(name):
+    path = Path(name).resolve(strict=True)
     if not path.is_file():
         raise FileNotFoundError(path)
+    return path
+
+powersi = require_file(os.environ["POWERSI_EXE"])
+script = require_file("simulation.py")
 
 process = subprocess.Popen([str(powersi), "-py", str(script)])
 print(f"已启动 PowerSI，进程 ID：{process.pid}")
@@ -84,16 +87,7 @@ print(f"已启动 PowerSI，进程 ID：{process.pid}")
 适合串行任务。`cwd` 将子进程的初始工作目录设为脚本所在目录；这与是否等待无关，`Popen` 也可传入相同的 `cwd`。`check=True` 在进程以非零状态码退出时报错。即使脚本已返回，只要该进程未退出，`run` 就会继续等待。
 
 ```python
-import subprocess
-from pathlib import Path
-
-powersi = Path(r"C:\Example\Cadence\tools\bin\powersi.exe")
-script = Path(r"D:\Example\jobs\simulation.py")
-
-for path in (powersi, script):
-    if not path.is_file():
-        raise FileNotFoundError(path)
-
+# 复用上一例的准备代码，以此调用替代 Popen。
 subprocess.run(
     [str(powersi), "-py", str(script)],
     cwd=script.parent,
@@ -115,16 +109,11 @@ subprocess.run(
 
 ```python
 import os
-import subprocess
+# 复用前文的 os、subprocess、Path、powersi 和 require_file。
 import sys
-from pathlib import Path
 
-powersi = Path(r"C:\Example\Cadence\tools\bin\powersi.exe")
-bootstrap = Path(sys.executable).resolve().parent / "scripts" / "bootstrap.py"
-layout = Path(r"D:\Example\jobs\board.spd")
-for path in (powersi, bootstrap, layout):
-    if not path.is_file():
-        raise FileNotFoundError(path)
+bootstrap = require_file(Path(sys.executable).resolve().parent / "scripts" / "bootstrap.py")
+layout = require_file("board.spd")  # 相对于启动器当前工作目录
 
 subprocess.Popen(
     [str(powersi), "-py", str(bootstrap)],
@@ -136,9 +125,9 @@ subprocess.Popen(
 
 ```python
 import os
-from pathlib import Path
+from pathlib import Path as LayoutPath
 
-layout = Path(os.environ["POWERSI_LAYOUT"])
+layout = LayoutPath(os.environ["POWERSI_LAYOUT"])
 ```
 
 如果连执行步骤也随任务变化，外部程序可以生成任务专属 `.py`，再将文件路径交给 `-py`。另一种未实测的做法是让固定入口从环境变量读取并执行短小、可信的源码；环境变量有长度限制，且不能执行来自不可信输入的代码。这仍依赖入口文件，不是 PowerSI 原生的无文件执行方式。
@@ -209,7 +198,7 @@ def local_file(name, directory=_directory):
 layout_path = local_file("board.spd")
 ```
 
-`local_file` 接收相对文件名或子路径。例如，脚本在 `D:\Example\jobs\simulation.py` 时，`layout_path` 为 `D:\Example\jobs\board.spd`。函数只拼接并规范化路径，不会创建文件，也不检查 `board.spd` 是否存在。
+`local_file` 接收相对文件名或子路径。例如传入 `board.spd` 时，结果指向脚本同目录下该文件的绝对路径。函数只拼接并规范化路径，不会创建或检查文件。
 
 ## PowerSI 内部 Python：保存或放弃更改后退出
 
