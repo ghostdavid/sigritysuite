@@ -1,19 +1,23 @@
 # Cadence Python 实践经验参考
 
-本 README 按使用场景整理 Cadence Python 实践经验，包括如何启动工具、传入任务、判断执行状态和处理结果文件。各节注明适用工具和验证范围；查阅类、函数及详细参数，请使用下列从 **Sigrity and Systems Analysis 2026.1 系列** Python 环境导出的官方模块文档。
+这是一份 Cadence Python 脚本实践参考。要从外部运行任务，可先查[各工具的批处理参数](#批处理命令行参数)或[在 Windows 下启动 PowerSI 的示例](#外部启动示例以-powersi-为例)；排查结果时，可直接看[步骤进度的含义](#启动器看到的状态分别说明什么)和[Touchstone 导出的同名文件](#touchstone-导出处理同名-ckt-文件)。
 
-- [`sigrity`](SigritySuite.sigrity.html)：提供所有 Layout Workbench 工具的基础函数。
-- [`curvedb`](SigritySuite.curvedb.html)：BNP Viewer。
-- [`mat`](SigritySuite.mat.html)：Material Manager。
-- [`amm`](SigritySuite.amm.html)：Analysis Model Manager。
-- [`diagram`](SigritySuite.diagram.html)：Diagram view manager。
-- [`cmsa3d`](cmsa3d.html)：Clarity 3D Workbench 的 Python 命令模块。
+## 按模块查 API
 
-本库不限于 PowerSI；具体接口是否可用，以目标工具及其安装版本为准。
+以下六份官方模块文档导出自 **Sigrity and Systems Analysis 2026.1 系列** Python 环境。下载后用浏览器打开对应 HTML，搜索类名或函数名即可查看参数和返回值。离线查阅不需要安装 Cadence；执行示例则需要支持相应接口或启动参数的工具，并自行准备脚本和工程文件。
+
+- [`sigrity`](SigritySuite.sigrity.html)：Layout Workbench 工具的基础函数，如获取脚本目录、保存并退出。
+- [`curvedb`](SigritySuite.curvedb.html)：BNP Viewer 的曲线、网络和结果导出接口。
+- [`mat`](SigritySuite.mat.html)：Material Manager，查找材料及其属性。
+- [`amm`](SigritySuite.amm.html)：Analysis Model Manager，管理分析模型。
+- [`diagram`](SigritySuite.diagram.html)：图表视图中的块模型、实例和连接。
+- [`cmsa3d`](cmsa3d.html)：Clarity 3D Workbench 和 Celsius 3D 的 Python 接口。
+
+部分 HTML 内的包索引和 Python 内置类链接指向未随库提供的页面。遇到这类链接时，可返回上面的模块列表，直接在对应页面内搜索。
 
 ## 命令合集的导出方式
 
-所有模块都使用以下方式导出命令文档。在对应的 Cadence Python 环境中，将两处 `模块名` 替换为要导出的模块名称。
+如果要查看自己安装的版本，可在对应的 Cadence Python 环境中用 `pydoc` 导出模块文档。先选一个单独的输出目录作为当前工作目录，再将下例两处 `模块名` 替换为实际可导入的模块名；`writedoc` 会把 HTML 写入当前目录。
 
 ```python
 import pydoc
@@ -23,17 +27,17 @@ pydoc.writedoc(模块名)
 
 ## 批处理命令行参数
 
-下例从命令行启动 Broadband SPICE，在不打开图形界面的情况下运行 Python 脚本：
+下例从命令行启动 Broadband SPICE，不打开图形界面，执行指定的 Python 脚本。这里的开关由可执行文件解析，不是 Python 模块的函数。
 
 ```cmd
 BroadbandSPICE.exe -b -NoUI -py "example.py"
 ```
 
-- `-b`：选择批处理模式（batch mode），适合从命令行自动执行任务。在 Broadband SPICE 中，它具体指批处理提取模式。
-- `-NoUI`：不启动图形界面。在 Linux 控制台或计算集群上运行批处理时，通常需要此选项。
-- `-py`：由工具执行后面指定的 Python 脚本。Broadband SPICE 文档也列出了 `*.py` 命令行选项。
+- `-b`：在 Broadband SPICE 中选择批处理提取模式。
+- `-NoUI`：不启动图形界面。在没有图形会话的 Linux 控制台或计算集群上通常需要此选项；用于其他工具时须确认其支持该开关。
+- `-py`：指定由工具执行的脚本文件。Broadband SPICE 手册也列出了 `*.py` 命令行选项。
 
-各工具对 `-b` 的说明并不完全相同：
+以下按产品手册摘录区分各工具的 `-b`，具体行为以安装版本为准：
 
 | 工具 | `-b` 的作用及省略时的行为 |
 | --- | --- |
@@ -50,7 +54,7 @@ XtractIM、OptimizePI 和 Translators 系列（如 SPDLinks、Pads2Spd、Dsn2Spd
 
 ## 外部启动示例：以 PowerSI 为例
 
-以下三种写法均以 Windows 下的 `powersi.exe -py 脚本路径` 为例：外部程序启动 PowerSI，业务脚本由 PowerSI 执行，不要求隐藏窗口。这一启动方式已在用户的 PowerSI 环境验证；`-py` 是该示例的启动参数，不是 `sigrity` 模块命令。用于其他 Cadence 工具时，请核对其可执行文件和启动参数，而不是只替换程序名。先将环境变量 `POWERSI_EXE` 设为程序路径，并在 `simulation.py` 所在目录运行示例。
+在已验证的 Windows PowerSI 环境中，`powersi.exe -py 脚本路径` 会启动新进程，由 PowerSI 执行业务脚本，不要求隐藏窗口。这不是接管已有窗口的接口，也不能仅替换程序名就套用到其他工具。下面三种写法使用相同的准备条件：将环境变量 `POWERSI_EXE` 设为 `powersi.exe` 的实际路径，准备自己的 `simulation.py`，在脚本所在目录运行示例。
 
 ### PowerShell：从终端启动
 
@@ -105,7 +109,7 @@ subprocess.run(
 
 如果每次只变工程路径、端口名或频率，不必为每个任务生成新的 `.py`。可以把固定流程写在 `bootstrap.py`，作为独立资源随外部启动器发布。假设发布目录中有 `MyApp.exe` 和 `scripts/bootstrap.py`：脚本必须位于 PowerSI 可读取的实际路径，仅将它作为 Python 模块封入 EXE 不够。
 
-以下是集成示例，环境变量传参未在 PowerSI 中实测。打包后的外部启动器按 **EXE 所在目录**定位脚本，而不是按当前工作目录查找：
+以下是集成示例，环境变量传参未在 PowerSI 中实测。只需复用前文的导入、`require_file` 定义和 `powersi` 赋值，不要先执行前例的 `Popen`。打包后的启动器按 **EXE 所在目录**查找入口脚本，按当前工作目录查找 `board.spd`；若直接用普通 Python 解释器运行，`sys.executable` 指向解释器，不是启动器脚本。
 
 ```python
 import os
@@ -134,9 +138,7 @@ layout = LayoutPath(os.environ["POWERSI_LAYOUT"])
 
 ## 动态任务：向指定工具传入 Python 代码，并收回步骤进度
 
-如果每次只换参数，上一节的固定脚本就够了。如果连执行步骤也要按任务生成，又不想为每次运行写一个 `.py` 文件，可以让外部启动器和固定入口共用一条本机连接。这里的 `-py` 仍然只接收**入口文件的路径**；任务源码和进度消息走的是应用自定义协议，不是 Cadence 命令行参数或原生进度 API。
-
-**启动器 → 指定工具：**启动新进程并加载入口；**入口 → 启动器：**回连；**启动器 → 入口：**发送源码；**入口 → 启动器：**确认接收，随后回报步骤和结束状态。
+如果每次只换参数，上一节的固定脚本就够了。如果执行步骤也随任务变化，又不想为每次运行写一个 `.py` 文件，可让外部启动器和固定入口通过本机连接交换消息。以下是应用自定义的集成方案，未在目标 Cadence 环境做端到端验证。`-py` 仍然只接收**入口文件的路径**；发送源码、确认接收和回报进度均由应用实现，不是 Cadence 原生接口。
 
 1. 启动器先在本机回环地址监听一个临时端口，为本次任务生成一次性密钥。启动所选 Cadence 可执行文件时，将端口和密钥加入子进程环境，命令行只传启动选项和固定入口的文件路径。打包时须把入口作为可读取的文件分发。这个流程不接管已打开的窗口，也不依赖 `-NoUI`。
 2. 入口从环境中取出并移除连接参数，回连启动器。启动器用随机数和 HMAC-SHA256 校验回连方，再发送带长度和校验标签的 UTF-8 源码。入口先核验长度字段，再按长度收全并校验源码，成功后才回传接收确认。
@@ -156,17 +158,15 @@ layout = LayoutPath(os.environ["POWERSI_LAYOUT"])
 
 排查时看最后一个已确认的状态：进程在回连前退出，应先查启动参数和入口路径；等待回连超时，还应核对工具版本、许可证及 `-py` 支持情况。收到 `R` 后若连接中断且没有 `D` 或 `E`，只能记为「最终状态未知」，不能当作成功，也不能假定任务没有产生输出。
 
-上述双向流程据应用源码整理，未在目标 Cadence 环境做端到端验证。前文已验证的是 Windows 下 PowerSI 通过 `-py` 加载脚本，并非整套回传协议或其他工具的兼容性。
-
 ### 逐条记录 Cadence 调用
 
 由 Cadence 内部脚本在每条调用前报告文件、步骤和开始状态，调用返回后报告实际返回值，异常时回报异常类型和消息。接口返回 `None` 时按原值记录。计数以已经返回的调用为准。长调用的内部百分比需要该接口另行提供。退出调用可能直接结束进程，应在启动端等待并记录退出码。
 
 ## Touchstone 导出：处理同名 `.ckt` 文件
 
-用户在 Layout Workbench 26.1 保存 Touchstone 时观察到同名 `.ckt`。其中的 SPICE 子电路通过 `TSTONEFILE` 引用导出的 `.sNp`。2026.1 的 [`curvedb.save_curve`](SigritySuite.curvedb.html#-save_curve) 参数表将 `MCPFileName` 定义为 MCP 文件路径，未列出关闭此输出的开关。其他提取模块的 SPEF-only 选项适用于各自的提取流程。
+在 Layout Workbench 26.1 保存 Touchstone 时，可能同时得到同名 `.ckt`。已观察到的 `.ckt` 是 SPICE 子电路，通过 `TSTONEFILE` 引用导出的 `.sNp`。2026.1 的 [`curvedb.save_curve`](SigritySuite.curvedb.html#-save_curve) 参数表将 `MCPFileName` 定义为 MCP 文件路径，未列出关闭 `.ckt` 输出的开关。其他提取模块的 SPEF-only 选项不适用于这个导出接口。
 
-只需要 Touchstone 时，可在每个结果成功保存并关闭相关网络后，将该结果绝对路径的扩展名替换为 `.ckt` 并删除。逐项记录已删除、不存在或删除错误。该策略也会删除路径上已有的同名文件，清理范围须限定到本次结果清单。
+只需要 Touchstone 时，先确认每个结果已成功保存并关闭相关网络，再从本次结果清单逐项取绝对路径，将扩展名换成 `.ckt` 定位候选文件。不要按同名直接删除：确认是本次导出且不需要的附带文件后才清理，已有文件或来源不明的文件应保留。逐项记录已删除、已保留、不存在或删除错误。
 
 ## Sigrity 内部 Python：按脚本所在目录定位文件
 
