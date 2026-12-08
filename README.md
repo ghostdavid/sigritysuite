@@ -214,3 +214,7 @@ layout_path = local_file("board.spd")
 - **不保存更改并退出：** `sigrity.exit(False)`（默认行为，未保存的更改会丢失）。
 
 如果脚本提交的是异步仿真，应确认求解已完成、预期结果已写入，再退出。保存工程和进程返回零都不能替代对仿真结果的检查。退出参数依据：[本地 API 文档：sigrity.exit](SigritySuite.sigrity.html#-exit)。
+
+## 许可证
+
+本仓库原创的整理与实践内容采用 [CC BY-NC-SA 4.0（署名—非商业性使用—相同方式共享 4.0 国际）](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans) 许可证，完整条款见 [LICENSE](LICENSE)。Cadence 官方模块文档及其他第三方内容仍遵循其各自的权利声明与使用条件。

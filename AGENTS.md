@@ -26,6 +26,7 @@
 ├── .gitattributes             Git 文本文件换行规范
 ├── AGENTS.md                  项目范围、维护约束与决策依据
 ├── README.md                  面向读者的场景指南与 API 查阅入口
+├── LICENSE                    CC BY-NC-SA 4.0 正式条款
 ├── SigritySuite.amm.html      Analysis Model Manager 模块参考
 ├── SigritySuite.curvedb.html  曲线数据库、网络与导出接口参考
 ├── SigritySuite.diagram.html  图表视图的块模型与连接接口参考
